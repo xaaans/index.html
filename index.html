@@ -1,0 +1,412 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>QuickBite | Food Ordering System</title>
+    <style>
+        :root {
+            --primary: #e63946;
+            --secondary: #f1faee;
+            --dark: #1d3557;
+            --accent: #457b9d;
+            --light-bg: #f8f9fa;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+
+        body {
+            background-color: var(--light-bg);
+            color: #333;
+        }
+
+        /* Navigation (HCI: Clear Navigation & Consistency) */
+        header {
+            background-color: var(--dark);
+            color: white;
+            padding: 1rem 2rem;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            position: sticky;
+            top: 0;
+            z-index: 100;
+        }
+
+        .logo {
+            font-size: 1.5rem;
+            font-weight: bold;
+            color: var(--secondary);
+        }
+
+        /* Layout (HCI: Simplicity & Visibility) */
+        .container {
+            display: grid;
+            grid-template-columns: 2fr 1fr;
+            gap: 2rem;
+            max-width: 1200px;
+            margin: 2rem auto;
+            padding: 0 1rem;
+        }
+
+        /* Category Filter (Interactive Feature 1) */
+        .filter-container {
+            margin-bottom: 1.5rem;
+            display: flex;
+            gap: 0.5rem;
+        }
+
+        .filter-btn {
+            padding: 0.5rem 1rem;
+            border: 1px solid var(--accent);
+            background: white;
+            color: var(--accent);
+            border-radius: 20px;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .filter-btn.active, .filter-btn:hover {
+            background: var(--accent);
+            color: white;
+        }
+
+        /* Menu Grid */
+        .menu-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+            gap: 1.5rem;
+        }
+
+        .card {
+            background: white;
+            border-radius: 8px;
+            padding: 1rem;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+        }
+
+        .card h3 { font-size: 1.1rem; margin-bottom: 0.5rem; }
+        .card .price { color: var(--primary); font-weight: bold; margin-bottom: 1rem; }
+
+        .btn-add {
+            background: var(--primary);
+            color: white;
+            border: none;
+            padding: 0.5rem;
+            border-radius: 4px;
+            cursor: pointer;
+            font-weight: bold;
+        }
+
+        .btn-add:hover { opacity: 0.9; }
+
+        /* Cart Panel (HCI: Feedback & Visibility) */
+        .cart-panel {
+            background: white;
+            padding: 1.5rem;
+            border-radius: 8px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+            height: fit-content;
+        }
+
+        .cart-items {
+            list-style: none;
+            margin: 1rem 0;
+            max-height: 250px;
+            overflow-y: auto;
+        }
+
+        .cart-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 0.8rem;
+            padding-bottom: 0.5rem;
+            border-bottom: 1px solid #eee;
+        }
+
+        .cart-controls button {
+            width: 24px;
+            height: 24px;
+            border: 1px solid #ccc;
+            background: #fff;
+            cursor: pointer;
+            border-radius: 3px;
+        }
+
+        .cart-total {
+            font-size: 1.2rem;
+            font-weight: bold;
+            margin: 1rem 0;
+            display: flex;
+            justify-content: space-between;
+        }
+
+        .checkout-btn {
+            width: 100%;
+            background: #2a9d8f;
+            color: white;
+            border: none;
+            padding: 0.8rem;
+            border-radius: 4px;
+            font-size: 1rem;
+            font-weight: bold;
+            cursor: pointer;
+        }
+
+        /* Modal (Interactive Feature 3 & Error Prevention) */
+        .modal {
+            display: none;
+            position: fixed;
+            top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(0,0,0,0.5);
+            justify-content: center;
+            align-items: center;
+            z-index: 200;
+        }
+
+        .modal-content {
+            background: white;
+            padding: 2rem;
+            border-radius: 8px;
+            width: 90%;
+            max-width: 400px;
+        }
+
+        .modal-content h2 { margin-bottom: 1rem; }
+        .modal-content input {
+            width: 100%;
+            padding: 0.5rem;
+            margin-bottom: 1rem;
+            border: 1px solid #ccc;
+            border-radius: 4px;
+        }
+
+        .error-msg {
+            color: var(--primary);
+            font-size: 0.85rem;
+            margin-top: -0.5rem;
+            margin-bottom: 1rem;
+            display: none;
+        }
+
+        .modal-actions {
+            display: flex;
+            gap: 0.5rem;
+            justify-content: flex-end;
+        }
+
+        .btn-cancel { background: #ccc; border: none; padding: 0.5rem 1rem; border-radius: 4px; cursor: pointer; }
+        .btn-confirm { background: #2a9d8f; color: white; border: none; padding: 0.5rem 1rem; border-radius: 4px; cursor: pointer; }
+
+        @media (max-width: 768px) {
+            .container { grid-template-columns: 1fr; }
+        }
+    </style>
+</head>
+<body>
+
+    <header>
+        <div class="logo">🍔 QuickBite</div>
+        <div>System Status: <span style="color: #2a9d8f;">● Online</span></div>
+    </header>
+
+    <div class="container">
+        <!-- Main Ordering Area -->
+        <main>
+            <h2>Menu Options</h2>
+            
+            <!-- Interactive Feature 1: Filter Menu by Category -->
+            <div class="filter-container">
+                <button class="filter-btn active" onclick="filterMenu('all', this)">All</button>
+                <button class="filter-btn" onclick="filterMenu('mains', this)">Mains</button>
+                <button class="filter-btn" onclick="filterMenu('sides', this)">Sides</button>
+                <button class="filter-btn" onclick="filterMenu('drinks', this)">Drinks</button>
+            </div>
+
+            <div class="menu-grid" id="menu-grid">
+                <!-- Items injected by JavaScript -->
+            </div>
+        </main>
+
+        <!-- Sidebar Cart Area (Interactive Feature 2: Real-time Cart Manager) -->
+        <aside class="cart-panel">
+            <h2>Your Order</h2>
+            <ul class="cart-items" id="cart-items">
+                <li style="color: #777;">Your cart is empty.</li>
+            </ul>
+
+            <div class="cart-total">
+                <span>Total:</span>
+                <span id="cart-total-price">$0.00</span>
+            </div>
+
+            <button class="checkout-btn" onclick="openCheckout()">Proceed to Checkout</button>
+        </aside>
+    </div>
+
+    <!-- Modal Dialog (Interactive Feature 3: Validation & Error Prevention) -->
+    <div class="modal" id="checkout-modal">
+        <div class="modal-content">
+            <h2>Complete Order</h2>
+            <form id="checkout-form" onsubmit="handleCheckout(event)">
+                <label for="name">Full Name</label>
+                <input type="text" id="name" required placeholder="John Doe">
+                
+                <label for="table">Table Number</label>
+                <input type="number" id="table" min="1" max="50" required placeholder="1-50">
+                <div class="error-msg" id="table-error">Please enter a valid table number (1-50).</div>
+
+                <div class="modal-actions">
+                    <button type="button" class="btn-cancel" onclick="closeCheckout()">Cancel</button>
+                    <button type="submit" class="btn-confirm">Place Order</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <script>
+        // Menu Data
+        const menuItems = [
+            { id: 1, name: 'Classic Cheeseburger', price: 8.99, category: 'mains' },
+            { id: 2, name: 'Crispy Chicken Wrap', price: 7.50, category: 'mains' },
+            { id: 3, name: 'French Fries', price: 3.49, category: 'sides' },
+            { id: 4, name: 'Onion Rings', price: 4.00, category: 'sides' },
+            { id: 5, name: 'Iced Soda', price: 1.99, category: 'drinks' },
+            { id: 6, name: 'Fresh Lemonade', price: 2.50, category: 'drinks' }
+        ];
+
+        let cart = [];
+
+        // Render Menu
+        function renderMenu(items) {
+            const grid = document.getElementById('menu-grid');
+            grid.innerHTML = '';
+            items.forEach(item => {
+                grid.innerHTML += `
+                    <div class="card">
+                        <div>
+                            <h3>${item.name}</h3>
+                            <div class="price">$${item.price.toFixed(2)}</div>
+                        </div>
+                        <button class="btn-add" onclick="addToCart(${item.id})">Add to Order</button>
+                    </div>
+                `;
+            });
+        }
+
+        // Feature 1: Filter Logic
+        function filterMenu(category, btn) {
+            document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
+            btn.classList.add('active');
+
+            if (category === 'all') {
+                renderMenu(menuItems);
+            } else {
+                const filtered = menuItems.filter(i => i.category === category);
+                renderMenu(filtered);
+            }
+        }
+
+        // Feature 2: Cart Calculation & Management
+        function addToCart(id) {
+            const item = menuItems.find(p => p.id === id);
+            const existing = cart.find(i => i.id === id);
+
+            if (existing) {
+                existing.qty += 1;
+            } else {
+                cart.push({ ...item, qty: 1 });
+            }
+            updateCartUI();
+        }
+
+        function updateQty(id, change) {
+            const item = cart.find(i => i.id === id);
+            if (item) {
+                item.qty += change;
+                if (item.qty <= 0) {
+                    cart = cart.filter(i => i.id !== id);
+                }
+            }
+            updateCartUI();
+        }
+
+        function updateCartUI() {
+            const container = document.getElementById('cart-items');
+            const totalEl = document.getElementById('cart-total-price');
+
+            if (cart.length === 0) {
+                container.innerHTML = '<li style="color: #777;">Your cart is empty.</li>';
+                totalEl.textContent = '$0.00';
+                return;
+            }
+
+            container.innerHTML = '';
+            let total = 0;
+
+            cart.forEach(item => {
+                const itemTotal = item.price * item.qty;
+                total += itemTotal;
+                container.innerHTML += `
+                    <li class="cart-item">
+                        <div>
+                            <div><strong>${item.name}</strong></div>
+                            <small>$${item.price.toFixed(2)} x ${item.qty}</small>
+                        </div>
+                        <div class="cart-controls">
+                            <button onclick="updateQty(${item.id}, -1)">-</button>
+                            <button onclick="updateQty(${item.id}, 1)">+</button>
+                        </div>
+                    </li>
+                `;
+            });
+
+            totalEl.textContent = `$${total.toFixed(2)}`;
+        }
+
+        // Feature 3: Modal & Form Validation (Error Prevention)
+        function openCheckout() {
+            if (cart.length === 0) {
+                alert('Your cart is empty. Add items before checking out.'); // HCI: Immediate Feedback
+                return;
+            }
+            document.getElementById('checkout-modal').style.display = 'flex';
+        }
+
+        function closeCheckout() {
+            document.getElementById('checkout-modal').style.display = 'none';
+        }
+
+        function handleCheckout(e) {
+            e.preventDefault();
+            const tableNum = document.getElementById('table').value;
+            const errorEl = document.getElementById('table-error');
+
+            // Form Validation (HCI: Error Prevention)
+            if (tableNum < 1 || tableNum > 50) {
+                errorEl.style.display = 'block';
+                return;
+            }
+
+            errorEl.style.display = 'none';
+            alert('Order placed successfully! Thank you.'); // HCI: System Feedback
+            cart = [];
+            updateCartUI();
+            closeCheckout();
+            document.getElementById('checkout-form').reset();
+        }
+
+        // Initial Load
+        renderMenu(menuItems);
+    </script>
+</body>
+</html>
